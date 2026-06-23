@@ -1162,6 +1162,10 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
     }
     
     func handleURL(url : URL) {
+        if url.scheme?.lowercased() == "com.googleusercontent.apps.278802388965-0mp0ahsku54ob8fd9o5ic7ebv2970dbp" {
+            Task { await openWebView(urlString: url.absoluteString) }
+            return
+        }
         if url.isFileURL {
             Task { await installFromUrl(urlStr: url.absoluteString) }
             return

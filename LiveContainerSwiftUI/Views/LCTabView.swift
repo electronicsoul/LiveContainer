@@ -163,6 +163,10 @@ struct LCTabView: View {
     
     func dispatchURL(url: URL) {
         repeat {
+            if url.scheme?.lowercased() == "com.googleusercontent.apps.278802388965-0mp0ahsku54ob8fd9o5ic7ebv2970dbp" {
+               sharedModel.selectedTab = .apps
+               break
+            }
             if url.isFileURL {
                 sharedModel.selectedTab = .apps
                 break
