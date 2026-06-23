@@ -1,0 +1,55 @@
+diff --git a/TweakLoader/UIKit+GuestHooks.m b/TweakLoader/UIKit+GuestHooks.m
+--- a/TweakLoader/UIKit+GuestHooks.m
++++ b/TweakLoader/UIKit+GuestHooks.m
+@@ -154,6 +154,28 @@
+     LCShowAlert([@"lc.guestTweak.error.bundleNotFound %@" localizeWithFormat: bundleId]);
+ }
+ 
++BOOL LCIsInfuseGoogleCallbackURL(NSURL *url) {
++    return [[[url scheme] lowercaseString] isEqualToString:@"com.googleusercontent.apps.278802388965-0mp0ahsku54ob8fd9o5ic7ebv2970dbp"];
++}
++
++BOOL LCForwardInfuseGoogleCallbackURL(NSURL *url) {
++    UIApplication *application = [UIApplication sharedApplication];
++    id delegate = application.delegate;
++    BOOL handled = NO;
++
++    if ([delegate respondsToSelector:@selector(application:openURL:options:)]) {
++        handled = [delegate application:application openURL:url options:@{}];
++    }
++    if (!handled && [delegate respondsToSelector:@selector(application:openURL:sourceApplication:annotation:)]) {
++        handled = [delegate application:application openURL:url sourceApplication:@"com.apple.mobilesafari" annotation:nil];
++    }
++    if (!handled && [delegate respondsToSelector:@selector(application:handleOpenURL:)]) {
++        handled = [delegate application:application handleOpenURL:url];
++    }
++
++    return handled;
++}
++
+ void openUniversalLink(NSString* decodedUrl) {
+     NSURL* urlToOpen = [NSURL URLWithString: decodedUrl];
+     if(![urlToOpen.scheme isEqualToString:@"https"] && ![urlToOpen.scheme isEqualToString:@"http"]) {
+@@ -399,6 +421,11 @@
+ @implementation UIApplication(LiveContainerHook)
+ - (void)hook__applicationOpenURLAction:(id)action payload:(NSDictionary *)payload origin:(id)origin {
+     NSString *url = payload[UIApplicationLaunchOptionsURLKey];
++    NSURL *incomingURL = [NSURL URLWithString:url ?: @""];
++    if (incomingURL && LCIsInfuseGoogleCallbackURL(incomingURL) && LCForwardInfuseGoogleCallbackURL(incomingURL)) {
++        return;
++    }
++
+     if ([url hasPrefix:@"file:"]) {
+         [[NSURL URLWithString:url] startAccessingSecurityScopedResource];
+         [self hook__applicationOpenURLAction:action payload:payload origin:origin];
+@@ -585,6 +612,10 @@
+             urlAction = obj;
+             break;
+         }
++    }
++
++    if (urlAction && LCIsInfuseGoogleCallbackURL(urlAction.url) && LCForwardInfuseGoogleCallbackURL(urlAction.url)) {
++        return;
+     }
+ 
+     // Don't have UIOpenURLAction or is passing a file to app? pass it
