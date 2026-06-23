@@ -987,7 +987,7 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
         }
     }
     
-    func launchAppWithBundleId(bundleId : String, container : String?, forceJIT: Bool? = nil) async {
+    func launchAppWithBundleId(bundleId : String, container : String?, forceJIT: Bool? = nil, urlStr: String? = nil) async {
         if bundleId == "" {
             return
         }
@@ -1031,7 +1031,7 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
         }
 
         do {
-            try await appFound.runApp(multitask: nil, containerFolderName: container, forceJIT: forceJIT)
+            try await appFound.runApp(multitask: nil, containerFolderName: container, urlStr: urlStr, forceJIT: forceJIT)
         } catch {
             errorInfo = error.localizedDescription
             errorShow = true
@@ -1162,10 +1162,17 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
     }
     
     func handleURL(url : URL) {
-        if url.scheme?.lowercased() == "com.googleusercontent.apps.278802388965-0mp0ahsku54ob8fd9o5ic7ebv2970dbp" {
-            Task { await openWebView(urlString: url.absoluteString) }
-            return
-        }
+
+ if url.scheme?.lowercased() == "com.googleusercontent.apps.278802388965-0mp0ahsku54ob8fd9o5ic7ebv2970dbp" {
+     Task {
+         await launchAppWithBundleId(
+             bundleId: "com.firecore.infuse.app",
+             container: nil,
+             urlStr: url.absoluteString
+         )
+     }
+     return
+ }
         if url.isFileURL {
             Task { await installFromUrl(urlStr: url.absoluteString) }
             return
